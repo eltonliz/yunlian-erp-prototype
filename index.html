@@ -355,15 +355,17 @@
 // ============================================================
 // 1. 3-LEVEL ENTERPRISE MENU TREE (8 DOMAINS · 41 PAGES)
 // ============================================================
+const SHOW_VERSION_LOG = false;
+
 const MENU_TREE = [
   { id: 'L1_WORK', label: '工作台', icon: 'layout-dashboard', children: [
     { id: 'L2_DASH', label: '经营驾驶舱', children: [
       { id: 'dashboard', label: '经营分析总览' },
       { id: 'todo', label: '待办任务中心' }
     ]},
-    { id: 'L2_DOC', label: '蓝图与版本', children: [
+    { id: 'L2_DOC', label: SHOW_VERSION_LOG ? '蓝图与版本' : '业务蓝图', children: [
       { id: 'blueprint', label: '全链路业务流程图' },
-      { id: 'ver_log', label: '原型版本迭代记录' }
+      ...(SHOW_VERSION_LOG ? [{ id: 'ver_log', label: '原型版本迭代记录' }] : [])
     ]}
   ]},
   { id: 'L1_MDM', label: '基础资料', icon: 'database', children: [
@@ -465,6 +467,9 @@ const ROLES = {
   FINANCE: { name: '往来与税务会计', desc: '应付/应收/红字对冲/进销项票/收付款核销/月结只读', menus: ['dashboard','todo','ver_log','mdm_sup','mdm_cust','mdm_contract','mdm_sell_price','pur_po','pur_grn','pur_ret','wms_batch','wms_count','oms_so','oms_rma','fin_ap','fin_in_inv','fin_pay','fin_ar','fin_out_inv','fin_rec','fin_diff','fin_close','fin_reports'], maskCost: false, forceWs: null, canApprovePO: false, canPostGRN: false, canFinance: true, canEditMDM: false, canFreezeBatch: false, canPostCount: false, canEditRules: false, canClose: false },
   CFO: { name: '财务总监', desc: '全量穿透无脱敏 · 掌管超价/大额特批与月结凭证', menus: ['dashboard','todo','blueprint','ver_log','mdm_cust','mdm_contract','mdm_sell_price','pur_replenish','pur_po','oms_so','wms_expiry','fin_ap','fin_in_inv','fin_pay','fin_ar','fin_out_inv','fin_rec','fin_diff','fin_close','fin_reports','sys_rules','sys_rbac','sys_audit'], maskCost: false, forceWs: null, canApprovePO: true, canPostGRN: false, canFinance: true, canEditMDM: false, canFreezeBatch: false, canPostCount: false, canEditRules: true, canClose: true }
 };
+if (!SHOW_VERSION_LOG) {
+  Object.values(ROLES).forEach(r => { r.menus = r.menus.filter(id => id !== 'ver_log'); });
+}
 
 const ROLE_USERS = {
   ADMIN: [{ id: 'U001', name: '系统管理员' }, { id: 'U002', name: '运维复核员' }],
@@ -752,6 +757,10 @@ function loadState() {
     const saved = JSON.parse(raw);
     if (!saved || typeof saved !== 'object' || !Array.isArray(saved.skus)) return false;
     Object.keys(saved).forEach(k => { if (k in state) state[k] = saved[k]; });
+    if (!SHOW_VERSION_LOG) {
+      state.openTabs = (state.openTabs || ['dashboard']).filter(id => id !== 'ver_log');
+      if (state.page === 'ver_log') state.page = state.openTabs[0] || 'dashboard';
+    }
     return true;
   } catch (e) { return false; }
 }
@@ -7300,7 +7309,7 @@ function renderPRD(pageId, actionKey) {
           </table>
         </div>
       </section>
-      <section class="space-y-2">
+      ${SHOW_VERSION_LOG ? `<section class="space-y-2">
         <div class="flex items-center justify-between">
           <h3 class="font-bold text-slate-900 flex items-center gap-1.5"><span class="w-1.5 h-3.5 rounded bg-blue-600 inline-block"></span>1.2 变更记录</h3>
           <button onclick="openPage('ver_log')" class="text-[11px] text-blue-600 hover:underline">前往登记新变更 →</button>
@@ -7313,7 +7322,7 @@ function renderPRD(pageId, actionKey) {
             <tbody>${logs}</tbody>
           </table>
         </div>
-      </section>
+      </section>` : ''}
       <section class="space-y-2">
         <div class="flex items-center justify-between">
           <h3 class="font-bold text-slate-900 flex items-center gap-1.5"><span class="w-1.5 h-3.5 rounded bg-emerald-600 inline-block"></span>4. 质量自检清单（提测前逐条勾选）</h3>
